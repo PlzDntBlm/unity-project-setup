@@ -1,194 +1,155 @@
 <#
 .SYNOPSIS
-Generates a Unity project folder structure.
+Generates an advanced Unity project folder structure.
 
 .DESCRIPTION
-Supports both Traditional (Asset-Type) and Feature-Sliced architectures.
-Also configures specific rendering and settings folders based on the chosen pipeline (URP or HDRP).
-
-.INSTRUCTIONS
-1. Save this file as "Create-Project-Folders.ps1" in your Unity project's root folder.
-2. Open a PowerShell terminal in that folder.
-3. Run the script by typing: .\Create-Project-Folders.ps1
+Supports Traditional and Modular (Feature-Based) architectures.
+Automatically generates Git .keep files and Unity .asmdef files to enforce clean code architecture and faster compile times.
 #>
 
 [CmdletBinding()]
 param (
     [string]$Pipeline = "",
-    [string]$Architecture = ""
+    [string]$Architecture = "",
+    [string]$ProjectNamespace = "MyGame"
 )
 
 Write-Host "===============================================" -ForegroundColor Cyan
-Write-Host "  Unity Folder Structure Generator" -ForegroundColor Cyan
+Write-Host "  Unity Pro Folder Structure Generator" -ForegroundColor Cyan
 Write-Host "===============================================" -ForegroundColor Cyan
 
-# 1. Ask for Architecture if not provided
+# 1. Ask for Architecture
 if ([string]::IsNullOrWhiteSpace($Architecture)) {
-    Write-Host "`nSelect Project Architecture:" -ForegroundColor Yellow
-    Write-Host "  [1] Feature-Sliced (Modern: Grouped by Game Feature/Domain)"
-    Write-Host "  [2] Traditional (Classic: Grouped by Asset Type)"
+    Write-Host "`nSelect Architecture:" -ForegroundColor Yellow
+    Write-Host "  [1] Modular / Feature-Based (Best for medium/large games. Auto-generates .asmdef files)"
+    Write-Host "  [2] Traditional (Grouped by Asset Type. Best for prototypes)"
     $archChoice = Read-Host "Enter choice (1 or 2)"
-    
-    switch ($archChoice) {
-        "1" { $Architecture = "FeatureSliced" }
-        "2" { $Architecture = "Traditional" }
-        Default { 
-            Write-Host "Invalid choice. Defaulting to Feature-Sliced." -ForegroundColor DarkYellow
-            $Architecture = "FeatureSliced" 
-        }
-    }
+    $Architecture = if ($archChoice -eq "2") { "Traditional" } else { "Modular" }
 }
 
-# 2. Ask for Render Pipeline if not provided
+# 2. Ask for Pipeline
 if ([string]::IsNullOrWhiteSpace($Pipeline)) {
     Write-Host "`nSelect Render Pipeline:" -ForegroundColor Yellow
-    Write-Host "  [1] URP (Universal Render Pipeline)"
-    Write-Host "  [2] HDRP (High Definition Render Pipeline)"
-    Write-Host "  [3] None / Built-in Standard"
+    Write-Host "  [1] URP"
+    Write-Host "  [2] HDRP"
+    Write-Host "  [3] Built-in (Standard)"
     $pipeChoice = Read-Host "Enter choice (1, 2, or 3)"
-    
-    switch ($pipeChoice) {
-        "1" { $Pipeline = "URP" }
-        "2" { $Pipeline = "HDRP" }
-        "3" { $Pipeline = "None" }
-        Default { 
-            Write-Host "Invalid choice. Defaulting to None." -ForegroundColor DarkYellow
-            $Pipeline = "None" 
-        }
-    }
+    $Pipeline = switch ($pipeChoice) { "2" { "HDRP" }; "3" { "None" }; Default { "URP" } }
 }
 
-Write-Host "`nGenerating $Architecture structure for $Pipeline pipeline..." -ForegroundColor Green
-
 $basePath = ".\Assets"
-$userName = $env:USERNAME # Automatically gets your Windows username
+$userName = $env:USERNAME
 $folders = @()
 
 # ---------------------------------------------------------
-# CORE ARCHITECTURE FOLDERS
+# DEFINE FOLDERS
 # ---------------------------------------------------------
 
-if ($Architecture -eq "FeatureSliced") {
-    # Feature-Sliced Design
+if ($Architecture -eq "Modular") {
     $folders += @(
         "_Project",
-        "_Project/Core",                     # Core systems, Bootstrapping, App State
-        "_Project/Core/Managers",
-        "_Project/Core/Utilities",
-        "_Project/Core/Extensions",
-        "_Project/Features",                 # Feature Slices live here
-        "_Project/Features/Player",          # Example Feature 1
-        "_Project/Features/Player/Scripts",
-        "_Project/Features/Player/Prefabs",
-        "_Project/Features/Combat",          # Example Feature 2
-        "_Project/Features/Combat/Scripts",
-        "_Project/Features/Combat/Prefabs",
-        "_Project/Features/UI",              # Example Feature 3
+        "_Project/Core",
+        "_Project/Core/Runtime",
+        "_Project/Core/Editor",
+        "_Project/Features",
+        "_Project/Features/Player/Runtime",
+        "_Project/Features/Gameplay/Runtime",
+        "_Project/Features/UI/Runtime",
         "_Project/Scenes",
-        "_Project/Scenes/Core",
-        "_Project/Scenes/Levels",
-        "_Project/SharedArt",                # Art shared across multiple features
+        "_Project/SharedArt",
         "_Project/SharedArt/Audio",
-        "_Project/SharedArt/Audio/Music",
-        "_Project/SharedArt/Audio/SFX",
         "_Project/SharedArt/Materials",
         "_Project/SharedArt/Models",
         "_Project/SharedArt/Textures"
     )
 } 
 else {
-    # Traditional Design
     $folders += @(
-        "_Project",
-        "_Project/Animations",
-        "_Project/Animations/Clips",
-        "_Project/Animations/Controllers",
-        "_Project/Audio",
-        "_Project/Audio/Music",
-        "_Project/Audio/SFX",
-        "_Project/Materials",
-        "_Project/Materials/Decals",
-        "_Project/Materials/Surfaces",
-        "_Project/Models",
-        "_Project/Models/Characters",
-        "_Project/Models/Environment",
-        "_Project/Prefabs",
-        "_Project/Prefabs/Characters",
-        "_Project/Prefabs/Environment",
-        "_Project/Scenes",
-        "_Project/Scenes/Levels",
-        "_Project/Scenes/System",
-        "_Project/Scripts",
-        "_Project/Scripts/Core",
-        "_Project/Scripts/Editor",
-        "_Project/Scripts/Runtime",
-        "_Project/Textures",
-        "_Project/Textures/Characters",
-        "_Project/Textures/Environment",
-        "_Project/Textures/UI"
+        "_Project", "_Project/Animations", "_Project/Audio", "_Project/Materials",
+        "_Project/Models", "_Project/Prefabs", "_Project/Scenes", "_Project/Scripts",
+        "_Project/Scripts/Editor", "_Project/Scripts/Runtime", "_Project/Textures"
     )
 }
 
-# ---------------------------------------------------------
-# RENDER PIPELINE SPECIFIC FOLDERS
-# ---------------------------------------------------------
-
-# Base Settings & Rendering folders
-$folders += @(
-    "_Project/Settings",
-    "_Project/Settings/Inputs",
-    "_Project/Rendering",
-    "_Project/Rendering/RenderTextures",
-    "_Project/Rendering/Shaders",
-    "_Project/Rendering/Shaders/Graphs",
-    "_Project/Rendering/Shaders/Includes"
-)
+# Pipeline Specifics
+$folders += @("_Project/Settings", "_Project/Rendering", "_Project/Rendering/Shaders")
 
 if ($Pipeline -eq "HDRP") {
-    $folders += @(
-        "_Project/Rendering/CustomPasses",    # HDRP specific Custom Passes
-        "_Project/Rendering/Volumes",         # Local/Global Volume Profiles
-        "_Project/Settings/RenderProfiles"    # HDRP Assets
-    )
-} 
+    $folders += @("_Project/Rendering/CustomPasses", "_Project/Rendering/Volumes", "_Project/Settings/RenderProfiles")
+}
 elseif ($Pipeline -eq "URP") {
-    $folders += @(
-        "_Project/Rendering/RendererFeatures", # URP specific Renderer Features
-        "_Project/Rendering/Volumes",          # Local/Global Volume Profiles
-        "_Project/Settings/RenderProfiles"     # URP Assets and Forward Renderers
-    )
+    $folders += @("_Project/Rendering/RendererFeatures", "_Project/Rendering/Volumes", "_Project/Settings/RenderProfiles")
+}
+
+$folders += @("_Sandbox", "_Sandbox/$userName", "_ThirdParty")
+
+# ---------------------------------------------------------
+# HELPER: Generate .asmdef File
+# ---------------------------------------------------------
+function Create-AsmDef ($FolderPath, $Name, $IsEditor) {
+    $asmPath = Join-Path $FolderPath "$Name.asmdef"
+    if (-not (Test-Path $asmPath)) {
+        $platforms = if ($IsEditor) { '"Editor"' } else { "" }
+        $asmContent = @"
+{
+    "name": "$Name",
+    "rootNamespace": "$Name",
+    "references": [],
+    "includePlatforms": [$platforms],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
+"@
+        Set-Content -Path $asmPath -Value $asmContent -Encoding UTF8
+        Write-Host "    -> Generated .asmdef: $Name" -ForegroundColor DarkYellow
+    }
 }
 
 # ---------------------------------------------------------
-# COMMON / ROOT FOLDERS
+# EXECUTION
 # ---------------------------------------------------------
-$folders += @(
-    "_Sandbox",
-    "_Sandbox/$userName",
-    "_ThirdParty"
-)
-
-# ---------------------------------------------------------
-# FOLDER CREATION EXECUTION
-# ---------------------------------------------------------
-
-Write-Host "`nCreating Directories..." -ForegroundColor Cyan
+Write-Host "`nCreating Directories and Files..." -ForegroundColor Cyan
 
 foreach ($folder in $folders) {
     $fullPath = Join-Path -Path $basePath -ChildPath $folder
     
+    # 1. Create Folder
     if (-not (Test-Path $fullPath)) {
-        try {
-            New-Item -ItemType Directory -Path $fullPath -ErrorAction Stop | Out-Null
-            Write-Host "  [CREATED] $folder" -ForegroundColor Green
-        }
-        catch {
-            Write-Host "  [ERROR] Failed to create: $folder" -ForegroundColor Red
-        }
+        New-Item -ItemType Directory -Path $fullPath -ErrorAction SilentlyContinue | Out-Null
+        Write-Host "  [CREATED] $folder" -ForegroundColor Green
     }
     else {
         Write-Host "  [EXISTS]  $folder" -ForegroundColor DarkGray
     }
+
+    # 2. Create Git .keep file (fixes Unity .meta file Git warnings)
+    $keepPath = Join-Path $fullPath ".keep"
+    if (-not (Test-Path $keepPath)) {
+        New-Item -ItemType File -Path $keepPath -ErrorAction SilentlyContinue | Out-Null
+    }
+
+    # 3. Create Assembly Definitions (Modular Architecture only)
+    if ($Architecture -eq "Modular") {
+        # Core Assemblies
+        if ($folder -eq "_Project/Core/Runtime") {
+            Create-AsmDef $fullPath "$ProjectNamespace.Core" $false
+        }
+        if ($folder -eq "_Project/Core/Editor") {
+            Create-AsmDef $fullPath "$ProjectNamespace.Core.Editor" $true
+        }
+        
+        # Feature Assemblies (Dynamically detect feature folders)
+        if ($folder -match "_Project/Features/(.+)/Runtime") {
+            $featureName = $matches[1]
+            Create-AsmDef $fullPath "$ProjectNamespace.Features.$featureName" $false
+        }
+    }
 }
 
-Write-Host "`nFolder structure generation complete! ✨" -ForegroundColor Cyan
+Write-Host "`nGeneration complete!" -ForegroundColor Cyan
