@@ -54,3 +54,11 @@ Groups assets by their type. Best suited for smaller projects or prototypes. Cre
 ## Environment Variables
 
 The script reads the `$env:USERNAME` variable to generate a user-specific Sandbox directory (`_Sandbox/[Username]`) for isolated testing.
+
+---
+
+<div align="center">
+<img src="./Untitled3.png" alt="Untitled3" width="100"/>
+  <br>
+  <b>A ChrisChris Experience</b>
+</div>
